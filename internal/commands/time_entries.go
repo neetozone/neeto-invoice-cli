@@ -29,7 +29,7 @@ var timeEntriesListCmd = &cobra.Command{
 		}
 
 		printList(data, "time_entries", []output.Breadcrumb{
-			{Label: "Log time", Command: "neetoinvoice time-entries create --client <client-id> --project <project-id> --task-id <task-id> --user-email <email> --recorded-on <date> --hours <hours>"},
+			{Label: "Log time", Command: "neetoinvoice time-entries create --client <client-id> --project <project-id> --task-id <task-id> --recorded-on <date> --hours <hours>"},
 		})
 		return nil
 	},
@@ -111,7 +111,7 @@ func init() {
 	timeEntriesCreateCmd.Flags().String("client", "", "Client identifier")
 	timeEntriesCreateCmd.Flags().String("project", "", "Project identifier")
 	timeEntriesCreateCmd.Flags().String("task-id", "", "Task ID")
-	timeEntriesCreateCmd.Flags().String("user-email", "", "Email of the organization user logging the time")
+	timeEntriesCreateCmd.Flags().String("user-email", "", "Email of the organization user the time is logged for (default: the signed-in user; required with an API key)")
 	timeEntriesCreateCmd.Flags().String("recorded-on", "", "Date the time was recorded (YYYY-MM-DD)")
 	timeEntriesCreateCmd.Flags().Float64("hours", 0, "Hours spent (omit for no-hours projects)")
 	timeEntriesCreateCmd.Flags().String("notes", "", "Notes")
@@ -119,7 +119,6 @@ func init() {
 	_ = timeEntriesCreateCmd.MarkFlagRequired("client")
 	_ = timeEntriesCreateCmd.MarkFlagRequired("project")
 	_ = timeEntriesCreateCmd.MarkFlagRequired("task-id")
-	_ = timeEntriesCreateCmd.MarkFlagRequired("user-email")
 	_ = timeEntriesCreateCmd.MarkFlagRequired("recorded-on")
 
 	timeEntriesUpdateCmd.Flags().String("notes", "", "New notes")
@@ -127,11 +126,9 @@ func init() {
 	timeEntriesUpdateCmd.Flags().String("task-id", "", "Move the entry to another task on the same project")
 	timeEntriesUpdateCmd.Flags().String("recorded-on", "", "New date (YYYY-MM-DD)")
 	timeEntriesUpdateCmd.Flags().Bool("is-override", false, "Override autolock for a locked date")
-	timeEntriesUpdateCmd.Flags().String("user-email", "", "Email of the user the time entry belongs to")
-	_ = timeEntriesUpdateCmd.MarkFlagRequired("user-email")
+	timeEntriesUpdateCmd.Flags().String("user-email", "", "Email of the acting organization user (needed only with an API key)")
 
-	timeEntriesDeleteCmd.Flags().String("user-email", "", "Email of the user the time entry belongs to")
-	_ = timeEntriesDeleteCmd.MarkFlagRequired("user-email")
+	timeEntriesDeleteCmd.Flags().String("user-email", "", "Email of the acting organization user (needed only with an API key)")
 
 	timeEntriesCmd.AddCommand(timeEntriesListCmd)
 	timeEntriesCmd.AddCommand(timeEntriesCreateCmd)
@@ -144,17 +141,18 @@ func timeEntryCreateBody(cmd *cobra.Command) map[string]interface{} {
 	clientID, _ := cmd.Flags().GetString("client")
 	projectID, _ := cmd.Flags().GetString("project")
 	taskID, _ := cmd.Flags().GetString("task-id")
-	userEmail, _ := cmd.Flags().GetString("user-email")
 	recordedOn, _ := cmd.Flags().GetString("recorded-on")
 
 	body := map[string]interface{}{
 		"client_id":   clientID,
 		"project_id":  projectID,
 		"task_id":     taskID,
-		"email":       userEmail,
 		"recorded_on": recordedOn,
 	}
 
+	if userEmail, _ := cmd.Flags().GetString("user-email"); userEmail != "" {
+		body["email"] = userEmail
+	}
 	if cmd.Flags().Changed("hours") {
 		hours, _ := cmd.Flags().GetFloat64("hours")
 		body["hours"] = hours
@@ -193,10 +191,10 @@ func timeEntriesListParams(cmd *cobra.Command) url.Values {
 }
 
 func timeEntryDeleteParams(cmd *cobra.Command) url.Values {
-	userEmail, _ := cmd.Flags().GetString("user-email")
-
 	params := url.Values{}
-	params.Set("email", userEmail)
+	if userEmail, _ := cmd.Flags().GetString("user-email"); userEmail != "" {
+		params.Set("email", userEmail)
+	}
 
 	return params
 }

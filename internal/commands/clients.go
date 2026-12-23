@@ -58,7 +58,7 @@ var clientsShowCmd = &cobra.Command{
 
 		printResource(data, []output.Breadcrumb{
 			{Label: "Update", Command: "neetoinvoice clients update <client-id> --name <name>"},
-			{Label: "Add recipient", Command: "neetoinvoice recipients create --client <client-id> --name <name> --email <email> --user-email <email>"},
+			{Label: "Add recipient", Command: "neetoinvoice recipients create --client <client-id> --name <name> --email <email>"},
 		})
 		return nil
 	},
