@@ -35,16 +35,38 @@ func TestTimeEntriesFlags(t *testing.T) {
 	}
 }
 
-func TestTimeEntriesRequireUserEmailForMutations(t *testing.T) {
-	for _, cmd := range []*cobra.Command{timeEntriesUpdateCmd, timeEntriesDeleteCmd} {
-		flag := cmd.Flags().Lookup("user-email")
-		if flag == nil {
-			t.Errorf("user-email flag missing on %s", cmd.Name())
-			continue
-		}
-		if _, ok := flag.Annotations[cobra.BashCompOneRequiredFlag]; !ok {
-			t.Errorf("user-email flag is not required on %s", cmd.Name())
-		}
+func TestTimeEntriesCreateWithoutUserEmailSendsNoEmail(t *testing.T) {
+	req, _, err := runAgainstServer(t, `{"time_entry":{"id":"te1"}}`,
+		"time-entries", "create", "--client", "c1", "--project", "p1", "--task-id", "task1",
+		"--recorded-on", "2026-12-01", "--hours", "2")
+	if err != nil {
+		t.Fatalf("Execute() error = %v", err)
+	}
+
+	if _, sent := req.Body["email"]; sent || req.Body["task_id"] != "task1" {
+		t.Errorf("body = %v, want task_id task1 and no email", req.Body)
+	}
+}
+
+func TestTimeEntriesUpdateWithoutUserEmailSendsNoEmail(t *testing.T) {
+	req, _, err := runAgainstServer(t, `{"time_entry":{"id":"te1"}}`, "time-entries", "update", "te1", "--notes", "Updated")
+	if err != nil {
+		t.Fatalf("Execute() error = %v", err)
+	}
+
+	if _, sent := req.Body["email"]; sent || req.Body["notes"] != "Updated" {
+		t.Errorf("body = %v, want notes Updated and no email", req.Body)
+	}
+}
+
+func TestTimeEntriesDeleteWithoutUserEmailSendsNoEmail(t *testing.T) {
+	req, _, err := runAgainstServer(t, `{}`, "time-entries", "delete", "te1")
+	if err != nil {
+		t.Fatalf("Execute() error = %v", err)
+	}
+
+	if req.Method != "DELETE" || req.Query.Has("email") {
+		t.Errorf("request = %s %v, want DELETE without email", req.Method, req.Query)
 	}
 }
 
