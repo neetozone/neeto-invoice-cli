@@ -22,11 +22,10 @@ var recipientsCreateCmd = &cobra.Command{
 		}
 
 		clientID, _ := cmd.Flags().GetString("client")
-		userEmail, _ := cmd.Flags().GetString("user-email")
 
-		body := map[string]interface{}{
-			"recipient": recipientBody(cmd),
-			"email":     userEmail,
+		body := map[string]interface{}{"recipient": recipientBody(cmd)}
+		if userEmail, _ := cmd.Flags().GetString("user-email"); userEmail != "" {
+			body["email"] = userEmail
 		}
 
 		data, err := c.Post(fmt.Sprintf("/clients/%s/recipients", clientID), body)
@@ -106,11 +105,10 @@ func init() {
 	recipientsCreateCmd.Flags().String("client", "", "Client identifier")
 	recipientsCreateCmd.Flags().String("name", "", "Recipient name")
 	recipientsCreateCmd.Flags().String("email", "", "Recipient email")
-	recipientsCreateCmd.Flags().String("user-email", "", "Email of the acting organization user")
+	recipientsCreateCmd.Flags().String("user-email", "", "Email of the acting organization user (needed only with an API key)")
 	_ = recipientsCreateCmd.MarkFlagRequired("client")
 	_ = recipientsCreateCmd.MarkFlagRequired("name")
 	_ = recipientsCreateCmd.MarkFlagRequired("email")
-	_ = recipientsCreateCmd.MarkFlagRequired("user-email")
 
 	recipientsUpdateCmd.Flags().String("client", "", "Client identifier")
 	recipientsUpdateCmd.Flags().String("name", "", "Recipient name")

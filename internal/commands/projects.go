@@ -64,7 +64,7 @@ var projectsShowCmd = &cobra.Command{
 
 		printResource(data, []output.Breadcrumb{
 			{Label: "Project users", Command: "neetoinvoice project-users list --project <project-id>"},
-			{Label: "Update", Command: "neetoinvoice projects update <project-id> --user-email <email>"},
+			{Label: "Update", Command: "neetoinvoice projects update <project-id> --name <name>"},
 		})
 		return nil
 	},
@@ -79,10 +79,9 @@ var projectsCreateCmd = &cobra.Command{
 			return err
 		}
 
-		userEmail, _ := cmd.Flags().GetString("user-email")
-		body := map[string]interface{}{
-			"project": projectBody(cmd),
-			"email":   userEmail,
+		body := map[string]interface{}{"project": projectBody(cmd)}
+		if userEmail, _ := cmd.Flags().GetString("user-email"); userEmail != "" {
+			body["email"] = userEmail
 		}
 
 		data, err := c.Post("/projects", body)
@@ -108,10 +107,9 @@ var projectsUpdateCmd = &cobra.Command{
 			return err
 		}
 
-		userEmail, _ := cmd.Flags().GetString("user-email")
-		body := map[string]interface{}{
-			"project": projectBody(cmd),
-			"email":   userEmail,
+		body := map[string]interface{}{"project": projectBody(cmd)}
+		if userEmail, _ := cmd.Flags().GetString("user-email"); userEmail != "" {
+			body["email"] = userEmail
 		}
 
 		data, err := c.Patch(fmt.Sprintf("/projects/%s", args[0]), body)
@@ -171,8 +169,7 @@ func addProjectFlags(cmd *cobra.Command) {
 	cmd.Flags().String("currency", "", "Currency code (e.g. USD)")
 	cmd.Flags().String("internal-notes", "", "Internal notes")
 	cmd.Flags().StringSlice("task", nil, "Task name to add to the project (repeatable; at least one task is required on create)")
-	cmd.Flags().String("user-email", "", "Email of the acting organization user")
-	_ = cmd.MarkFlagRequired("user-email")
+	cmd.Flags().String("user-email", "", "Email of the acting organization user (needed only with an API key)")
 }
 
 func init() {

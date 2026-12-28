@@ -67,7 +67,7 @@ var reportsMissingEntriesCmd = &cobra.Command{
 
 var reportsTimesheetSummaryCmd = &cobra.Command{
 	Use:   "timesheet-summary",
-	Short: "Per-user, per-day, per-project hours for a date range",
+	Short: "Hours of each task, and per-user, per-day hours, for a date range",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		c, err := getClient(cmd)
 		if err != nil {
